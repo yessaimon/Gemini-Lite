@@ -5,7 +5,7 @@
 
 <br>
 
-Gemini Lite is a lightweight Xposed module that optimizes the Google Gemini interface on low-end and mid-range Android devices. It disables heavy shaders, gradient animations, background blur, and typing micro-vibrations to reduce GPU load and eliminate UI lag while preserving smooth text streaming.
+Gemini Lite is a lightweight Xposed module that optimizes the Google Gemini interface on low-end and mid-range Android devices. It disables heavy shaders, gradient animations, background blur, typing micro-vibrations, and background telemetry to reduce GPU/CPU load and eliminate UI lag while preserving smooth text streaming.
 
 ### Features
 
@@ -13,7 +13,12 @@ Gemini Lite is a lightweight Xposed module that optimizes the Google Gemini inte
 - Stops infinite loop animations and spinning vector drawables (`ValueAnimator`, `AnimatedVectorDrawable`)
 - Removes window background blur, `RenderEffect`, and unnecessary hardware layers
 - Blocks typing micro-vibrations during response streaming
-- Suppresses background Firebase analytics events
+- Blocks Google telemetry (`ClearcutLogger`, Firebase Analytics, and background `/log` network requests)
+
+### Caveats & Notes
+
+- **Affects the entire Google App:** Because Gemini runs inside the main Google package (`com.google.android.googlequicksearchbox`), visual effects, gradients, and animations will also be stripped from Google Search, Discover feed, and Google Assistant.
+- **Made for personal use:** I built this module primarily for myself since I only use Gemini and don't use standard Google App features — keep this in mind if you rely on full UI animations in Google Search or Discover.
 
 ### Requirements
 
@@ -23,7 +28,7 @@ Gemini Lite is a lightweight Xposed module that optimizes the Google Gemini inte
 
 ### License
 
-This project follows GNU General Public License v3.0.
+This project follows MIT License.
 
 </details>
 
@@ -32,7 +37,7 @@ This project follows GNU General Public License v3.0.
 
 <br>
 
-Gemini Lite — лёгкий Xposed-модуль для оптимизации интерфейса Google Gemini на слабых и среднебюджетных Android-устройствах. Он отключает тяжёлые шейдеры, градиентные анимации, размытие фона и микровибрации при печати, снижая нагрузку на GPU и убирая лаги интерфейса при сохранении плавного вывода текста.
+Gemini Lite — лёгкий Xposed-модуль для оптимизации интерфейса Google Gemini на слабых и среднебюджетных Android-устройствах. Он отключает тяжёлые шейдеры, градиентные анимации, размытие фона, микровибрации при печати и фоновую телеметрию, снижая нагрузку на GPU/CPU и убирая лаги интерфейса при сохранении плавного вывода текста.
 
 ### Возможности
 
@@ -40,7 +45,12 @@ Gemini Lite — лёгкий Xposed-модуль для оптимизации �
 - Останавливает бесконечные анимации и вращающиеся векторные иконки (`ValueAnimator`, `AnimatedVectorDrawable`)
 - Убирает размытие фона окна, `RenderEffect` и лишние аппаратные слои GPU
 - Блокирует микровибрации во время потоковой генерации ответа
-- Подавляет фоновую отправку аналитики Firebase
+- Вырезает телеметрию Google (`ClearcutLogger`, Firebase Analytics и фоновые сетевые запросы на `/log`)
+
+### Нюансы и особенности
+
+- **Затрагивает всё приложение Google:** Так как Gemini работает внутри основного пакета Google (`com.google.android.googlequicksearchbox`), визуальные эффекты, градиенты и анимации также урезаются в обычном Поиске Google, ленте Discover и Ассистенте.
+- **Сделано под себя:** Модуль изначально писался для личного использования (я пользуюсь только Gemini и не использую остальной функционал приложения Google), поэтому учитывайте это, если вам важны стандартные анимации в самом приложении Google.
 
 ### Требования
 
@@ -50,6 +60,6 @@ Gemini Lite — лёгкий Xposed-модуль для оптимизации �
 
 ### Лицензия
 
-Проект распространяется под лицензией GNU General Public License v3.0.
+Проект распространяется под лицензией MIT License.
 
 </details>
