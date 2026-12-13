@@ -1,7 +1,6 @@
 package com.example.geminilite
 
 import android.animation.ValueAnimator
-
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
@@ -10,19 +9,19 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.graphics.drawable.AnimatedVectorDrawable
-
 import android.os.Build
+import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
-
 import android.view.View
 import android.view.Window
-
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
+import java.io.IOException
+import java.net.URL
 
 class MainHook : IXposedHookLoadPackage {
 
@@ -37,7 +36,8 @@ class MainHook : IXposedHookLoadPackage {
             }
         }
 
-        XposedBridge.log("GeminiLite Pure Optimization: Запуск в ${lpparam.processName}")
+        XposedBridge.log("GeminiLite Pure Optimization + NoTelemetry: Запуск в ${lpparam.processName}")
+
         hookSafe("ValueAnimator.start") {
             XposedHelpers.findAndHookMethod(
                 ValueAnimator::class.java, "start",
@@ -62,6 +62,7 @@ class MainHook : IXposedHookLoadPackage {
                 }
             )
         }
+
         hookSafe("Paint.setShader") {
             XposedHelpers.findAndHookMethod(
                 Paint::class.java, "setShader",
@@ -77,6 +78,7 @@ class MainHook : IXposedHookLoadPackage {
                 }
             )
         }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             hookSafe("Window.setBackgroundBlurRadius") {
                 XposedHelpers.findAndHookMethod(
@@ -131,7 +133,21 @@ class MainHook : IXposedHookLoadPackage {
             }
         }
 
-        hookSafe("Analytics.logEvent") {
+        hookSafe("ClearcutLogger") {
+            val clearcutBuilder = XposedHelpers.findClassIfExists(
+                "com.google.android.gms.clearcut.ClearcutLogger\$LogEventBuilder",
+                lpparam.classLoader
+            )
+            if (clearcutBuilder != null) {
+                XposedBridge.hookAllMethods(clearcutBuilder, "log", object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        param.result = null
+                    }
+                })
+            }
+        }
+
+        hookSafe("FirebaseAnalytics") {
             val analyticsClass = XposedHelpers.findClassIfExists(
                 "com.google.firebase.analytics.FirebaseAnalytics",
                 lpparam.classLoader
@@ -140,14 +156,53 @@ class MainHook : IXposedHookLoadPackage {
                 XposedHelpers.findAndHookMethod(
                     analyticsClass, "logEvent",
                     String::class.java,
-                    android.os.Bundle::class.java,
+                    Bundle::class.java,
                     object : XC_MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             param.result = null
                         }
                     }
                 )
+                XposedHelpers.findAndHookMethod(
+                    analyticsClass, "setAnalyticsCollectionEnabled",
+                    Boolean::class.javaPrimitiveType,
+                    object : XC_MethodHook() {
+                        override fun beforeHookedMethod(param: MethodHookParam) {
+                            param.args[0] = false
+                        }
+                    }
+                )
             }
+        }
+
+        hookSafe("TelemetryNetworkBlock") {
+            val blockedHosts = listOf(
+                "firebaselogging-pa.googleapis.com",
+                "firebaselogging.googleapis.com",
+                "play.googleapis.com",
+                "crashlyticsreports-pa.googleapis.com",
+                "firebase-settings.crashlytics.com",
+                "firebaseinstallations.googleapis.com",
+                "device-provisioning.googleapis.com",
+                "app-measurement.com",
+                "google-analytics.com",
+                "ssl.google-analytics.com",
+                "stats.g.doubleclick.net",
+                "adservice.google.com"
+            )
+            XposedHelpers.findAndHookMethod(
+                URL::class.java, "openConnection",
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val url = param.thisObject as URL
+                        val host = url.host?.lowercase() ?: return
+                        val path = url.path?.lowercase() ?: ""
+                        if (blockedHosts.any { host == it || host.endsWith(".$it") } || path.contains("/log")) {
+                            param.throwable = IOException("Blocked telemetry by GeminiLite")
+                        }
+                    }
+                }
+            )
         }
     }
 }
